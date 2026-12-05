@@ -19,6 +19,7 @@ import org.mockito.MockedStatic;
 import javax.jcr.RepositoryException;
 import java.lang.reflect.Field;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
 
@@ -292,6 +293,86 @@ class UsersHandlerImportTest {
             assertThat(result.getSkippedCount()).isEqualTo(1);
             assertThat(result.getUpdatedCount()).isZero();
             verify(existing, never()).setProperty(anyString(), anyString());
+        }
+    }
+
+    @Nested
+    @DisplayName("Group assignment follows the groups that contain the target group")
+    class GroupAssignmentScope {
+
+        private static final String CSV_HEADER = "j:nodename,j:password,j:firstName,j:lastName,groups\n";
+
+        private JCRGroupNode mockGroup(String siteKey, String name, String path, List<String> containedIn) {
+            final JCRGroupNode group = mock(JCRGroupNode.class);
+            when(group.getName()).thenReturn(name);
+            when(group.getPath()).thenReturn(path);
+            when(groupManagerService.lookupGroup(siteKey, name, session)).thenReturn(group);
+            when(groupManagerService.getMembershipByPath(path)).thenReturn(containedIn);
+            return group;
+        }
+
+        private JCRUserNode stubNewUser(String username, String siteKey) {
+            final JCRUserNode created = mockUserNode(username);
+            when(userManagerService.lookupUser(eq(username), eq(siteKey), eq(session))).thenReturn(null);
+            when(userManagerService.createUser(eq(username), eq(siteKey), anyString(), any(Properties.class), eq(session)))
+                    .thenReturn(created);
+            return created;
+        }
+
+        @Test
+        @DisplayName("adds the account to a team group contained only in ordinary groups")
+        void addsAccountToTeamGroup() throws RepositoryException {
+            final JCRUserNode created = stubNewUser("jdoe", null);
+            final JCRGroupNode team = mockGroup(null, "r-and-d-team", "/groups/r-and-d-team",
+                    Arrays.asList("/groups/engineering", "/groups/all-staff"));
+
+            final BulkCreateUsersResult result = runImport(CSV_HEADER + "jdoe,pass1,Jane,Doe,[r-and-d-team]",
+                    ",", null, REQUIRED_COLUMNS, false);
+
+            assertThat(result.getCreatedCount()).isEqualTo(1);
+            verify(team).addMember(created);
+        }
+
+        @Test
+        @DisplayName("applies the reserved group list to every server group that contains the target group")
+        void reservedListCoversContainingServerGroups() throws RepositoryException {
+            final JCRUserNode created = stubNewUser("jdoe", null);
+            final JCRGroupNode ops = mockGroup(null, "ops-team", "/groups/ops-team",
+                    Arrays.asList("/groups/platform", "/groups/administrators"));
+
+            runImport(CSV_HEADER + "jdoe,pass1,Jane,Doe,[ops-team]", ",", null, REQUIRED_COLUMNS, false);
+
+            verify(ops, never()).addMember(created);
+        }
+
+        @Test
+        @DisplayName("applies the reserved group list to every site group that contains the target group")
+        void reservedListCoversContainingSiteGroups() throws RepositoryException {
+            final JCRUserNode created = stubNewUser("jdoe", "digitall");
+            final JCRGroupNode editors = mockGroup("digitall", "web-editors", "/sites/digitall/groups/web-editors",
+                    Collections.singletonList("/sites/digitall/groups/site-administrators"));
+
+            runImport(CSV_HEADER + "jdoe,pass1,Jane,Doe,[web-editors]", ",", "digitall", REQUIRED_COLUMNS, false);
+
+            verify(editors, never()).addMember(created);
+        }
+
+        @Test
+        @DisplayName("leaves the membership unchanged when the containing groups cannot be read")
+        void leavesMembershipUnchangedWhenContainingGroupsCannotBeRead() throws RepositoryException {
+            final JCRUserNode created = stubNewUser("jdoe", null);
+            final JCRGroupNode team = mock(JCRGroupNode.class);
+            when(team.getName()).thenReturn("r-and-d-team");
+            when(team.getPath()).thenReturn("/groups/r-and-d-team");
+            when(groupManagerService.lookupGroup(null, "r-and-d-team", session)).thenReturn(team);
+            when(groupManagerService.getMembershipByPath("/groups/r-and-d-team"))
+                    .thenThrow(new RuntimeException("membership cache unavailable"));
+
+            final BulkCreateUsersResult result = runImport(CSV_HEADER + "jdoe,pass1,Jane,Doe,[r-and-d-team]",
+                    ",", null, REQUIRED_COLUMNS, false);
+
+            assertThat(result.getCreatedCount()).isEqualTo(1);
+            verify(team, never()).addMember(created);
         }
     }
 
