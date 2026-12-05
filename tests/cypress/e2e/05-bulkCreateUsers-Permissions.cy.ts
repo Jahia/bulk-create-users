@@ -38,6 +38,7 @@ describe('Bulk Create Users — permission enforcement', () => {
     const REQUIRED_COLUMNS = ['j:firstName', 'j:lastName'];
 
     const importUsers: DocumentNode = require('graphql-tag/loader!../fixtures/graphql/mutation/importUsers.graphql');
+    const userProperty: DocumentNode = require('graphql-tag/loader!../fixtures/graphql/query/userProperty.graphql');
 
     const errorsOf = (result: {graphQLErrors?: Array<{message: string}>; errors?: Array<{message: string}>}) =>
         result.graphQLErrors ?? result.errors ?? [];
@@ -99,6 +100,29 @@ describe('Bulk Create Users — permission enforcement', () => {
                 expect(imported.errorCount, 'errorCount').to.eq(0);
                 expect(imported.errors, 'errors').to.be.an('array').and.have.length(0);
             });
+        });
+
+        it('asks for the users administration permission before updating existing users', () => {
+            // Relies on the account created by the previous test.
+            const updateCsv = `j:nodename,j:password,j:firstName,j:lastName\n${IMPORTED_USER},BcuImport9Pwd,Renamed,Person`;
+            cy.apolloClient({username: ALLOWED_USER, password: PASSWORD});
+            cy.apollo({
+                mutation: importUsers,
+                variables: {csvContent: updateCsv, separator: ',', selectedColumns: REQUIRED_COLUMNS, overwrite: true}
+            }).then((result: never) => {
+                const imported = (result as {data: {bulkCreateUsers: {importUsers: {
+                    success: boolean; updatedCount: number; errors: string[];
+                }}}}).data.bulkCreateUsers.importUsers;
+                expect(imported.success, 'import success').to.be.false;
+                expect(imported.updatedCount, 'updatedCount').to.eq(0);
+                expect(imported.errors, 'errors')
+                    .to.deep.eq(['Updating existing users requires the users administration permission']);
+            });
+
+            cy.apolloClient();
+            cy.apollo({query: userProperty, variables: {username: IMPORTED_USER, propertyName: 'j:firstName'}})
+                .its('data.admin.userAdmin.user.value')
+                .should('eq', 'Imported');
         });
     });
 

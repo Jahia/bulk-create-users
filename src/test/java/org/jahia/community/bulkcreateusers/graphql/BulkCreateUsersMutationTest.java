@@ -65,6 +65,78 @@ class BulkCreateUsersMutationTest {
         sessionFactoryMock.when(JCRSessionFactory::getInstance).thenReturn(sessionFactory);
     }
 
+    /** Stubs the global scope with the given permissions on the repository root. */
+    private static void stubGlobalScopePermissions(MockedStatic<JCRSessionFactory> sessionFactoryMock,
+            boolean bulkCreate, boolean usersAdmin) throws RepositoryException {
+        final JCRSessionFactory sessionFactory = mock(JCRSessionFactory.class);
+        final JCRSessionWrapper userSession = mock(JCRSessionWrapper.class);
+        final JCRNodeWrapper rootNode = mock(JCRNodeWrapper.class);
+        when(sessionFactory.getCurrentUserSession()).thenReturn(userSession);
+        when(userSession.getNode("/")).thenReturn(rootNode);
+        when(rootNode.hasPermission("adminUsersBulkCreate")).thenReturn(bulkCreate);
+        when(rootNode.hasPermission("adminUsers")).thenReturn(usersAdmin);
+        sessionFactoryMock.when(JCRSessionFactory::getInstance).thenReturn(sessionFactory);
+    }
+
+    @Nested
+    @DisplayName("Updating existing users at server scope")
+    class GlobalOverwriteScope {
+
+        private BulkCreateUsersResult importAs(boolean bulkCreate, boolean usersAdmin, boolean overwrite,
+                UsersHandler handler) throws RepositoryException {
+            try (MockedStatic<SettingsBean> settingsMock = mockStatic(SettingsBean.class);
+                 MockedStatic<JCRSessionFactory> sessionFactoryMock = mockStatic(JCRSessionFactory.class);
+                 MockedStatic<BundleUtils> bundleUtilsMock = mockStatic(BundleUtils.class)) {
+                stubNoUploadLimit(settingsMock);
+                stubGlobalScopePermissions(sessionFactoryMock, bulkCreate, usersAdmin);
+                bundleUtilsMock.when(() -> BundleUtils.getOsgiService(UsersHandler.class, null)).thenReturn(handler);
+                return new BulkCreateUsersMutation().importUsers(MINIMAL_CSV, ",", null, null, overwrite);
+            }
+        }
+
+        private UsersHandler cannedHandler() throws RepositoryException {
+            final UsersHandler handler = mock(UsersHandler.class);
+            when(handler.importUsers(any(), any(), any(), any(), any(Boolean.class)))
+                    .thenReturn(new BulkCreateUsersResult(true, 0, 1, 0, 0, Collections.emptyList()));
+            return handler;
+        }
+
+        @Test
+        @DisplayName("asks for the users administration permission when overwrite is set")
+        void overwriteAsksForUsersAdministration() throws RepositoryException {
+            final UsersHandler handler = cannedHandler();
+
+            final BulkCreateUsersResult result = importAs(true, false, true, handler);
+
+            assertThat(result.isSuccess()).isFalse();
+            assertThat(result.getErrors())
+                    .containsExactly("Updating existing users requires the users administration permission");
+            verify(handler, never()).importUsers(any(), any(), any(), any(), any(Boolean.class));
+        }
+
+        @Test
+        @DisplayName("updates existing users for a caller who also administers users")
+        void overwriteRunsForUsersAdministrator() throws RepositoryException {
+            final UsersHandler handler = cannedHandler();
+
+            final BulkCreateUsersResult result = importAs(true, true, true, handler);
+
+            assertThat(result.isSuccess()).isTrue();
+            verify(handler).importUsers(MINIMAL_CSV, ",", null, null, true);
+        }
+
+        @Test
+        @DisplayName("creates users with the bulk-create permission alone when overwrite is not set")
+        void createRunsWithBulkCreatePermission() throws RepositoryException {
+            final UsersHandler handler = cannedHandler();
+
+            final BulkCreateUsersResult result = importAs(true, false, false, handler);
+
+            assertThat(result.isSuccess()).isTrue();
+            verify(handler).importUsers(MINIMAL_CSV, ",", null, null, false);
+        }
+    }
+
     @Nested
     @DisplayName("F6-JUnit: oversized-payload rejection")
     class UploadSizeLimit {
