@@ -113,6 +113,11 @@ public class BulkCreateUsersMutation {
             return new BulkCreateUsersResult(false, 0, 0, 0, 1,
                     Collections.singletonList("Not authorized to manage users in the requested scope"));
         }
+        if (site == null && Boolean.TRUE.equals(overwrite) && !hasRootPermission(GLOBAL_USERS_ADMIN_PERMISSION)) {
+            LOGGER.warn("Rejecting bulk user import: updating existing server users requires {}", GLOBAL_USERS_ADMIN_PERMISSION);
+            return new BulkCreateUsersResult(false, 0, 0, 0, 1,
+                    Collections.singletonList("Updating existing users requires the users administration permission"));
+        }
         try {
             return handler.importUsers(csvContent, sep, site, selectedColumns, Boolean.TRUE.equals(overwrite));
         } catch (Exception e) {
@@ -155,16 +160,26 @@ public class BulkCreateUsersMutation {
      * Fails closed on any repository error or unknown site.
      */
     private static boolean isAuthorizedForScope(String siteKey) {
+        if (siteKey == null) {
+            return hasRootPermission(SERVER_USERS_PERMISSION);
+        }
         try {
             final JCRSessionWrapper session = JCRSessionFactory.getInstance().getCurrentUserSession();
-            if (siteKey == null) {
-                return session.getNode("/").hasPermission(SERVER_USERS_PERMISSION);
-            }
             final JCRNodeWrapper siteNode = session.getNode("/sites/" + siteKey);
             return siteNode.hasPermission(SITE_USERS_PERMISSION) || siteNode.hasPermission(GLOBAL_USERS_ADMIN_PERMISSION);
         } catch (PathNotFoundException e) {
             LOGGER.warn("Authorization denied: requested site does not exist", e);
             return false;
+        } catch (RepositoryException e) {
+            LOGGER.error("Authorization check failed; denying import", e);
+            return false;
+        }
+    }
+
+    /** True when the caller holds {@code permission} on the repository root, in their own session. Fails closed. */
+    private static boolean hasRootPermission(String permission) {
+        try {
+            return JCRSessionFactory.getInstance().getCurrentUserSession().getNode("/").hasPermission(permission);
         } catch (RepositoryException e) {
             LOGGER.error("Authorization check failed; denying import", e);
             return false;

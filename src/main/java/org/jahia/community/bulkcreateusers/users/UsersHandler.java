@@ -435,13 +435,37 @@ public class UsersHandler {
             return;
         }
         // Compare against the resolved JCR name so a CSV alias cannot bypass the denylist.
-        if (isGroupDenied(jahiaGroup.getName())) {
+        if (isGroupDenied(jahiaGroup.getName()) || isContainedInDeniedGroup(jahiaGroup)) {
             LOGGER.warn("Refusing to add user {} to privileged group {}",
                     lazy(user.getName()), lazy(jahiaGroup.getName()));
             return;
         }
         jahiaGroup.addMember(user);
         LOGGER.info("Added user {} to group {}", lazy(user.getName()), lazy(jahiaGroup.getName()));
+    }
+
+    /**
+     * True when any group that contains {@code group}, directly or through nesting, is on the denylist.
+     * A group inherits the rights of every group it belongs to. Fails closed when the membership
+     * cannot be read.
+     */
+    private boolean isContainedInDeniedGroup(JCRGroupNode group) {
+        try {
+            final List<String> containingGroupPaths = groupManagerService.getMembershipByPath(group.getPath());
+            if (containingGroupPaths == null) {
+                return false;
+            }
+            for (final String path : containingGroupPaths) {
+                if (path != null && isGroupDenied(path.substring(path.lastIndexOf('/') + 1))) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (RuntimeException e) {
+            LOGGER.warn("Treating group {} as privileged: membership check failed: {}",
+                    lazy(group.getName()), e.getMessage());
+            return true;
+        }
     }
 
     /**
