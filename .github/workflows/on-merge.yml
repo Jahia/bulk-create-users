@@ -16,6 +16,8 @@ permissions:
 jobs:
   update-signature:
     name: Update module signature
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

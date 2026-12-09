@@ -6,9 +6,14 @@ on:
   pull_request:
     types: [opened, reopened, synchronize]
 
+permissions:
+  contents: read
+
 jobs:
   update-signature:
     name: Update module signature
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,6 +63,9 @@ jobs:
 
   integration-tests:
     name: Integration Tests
+    permissions:
+      contents: read
+      checks: write
     secrets: inherit
     needs: build
     uses: Jahia/jahia-modules-action/.github/workflows/reusable-integration-tests.yml@v2
