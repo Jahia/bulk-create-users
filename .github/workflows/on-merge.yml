@@ -1,5 +1,5 @@
-# Builds the module on each merge to main, and uploads its CycloneDX SBOM to OWASP
-# Dependency-Track, as the Jahia 3rd-party libraries standard (ISPOL08.A18024) states.
+# Builds the module on each merge to main, runs its integration tests, and uploads its
+# CycloneDX SBOM to OWASP Dependency-Track, as the Jahia 3rd-party libraries standard (ISPOL08.A18024) states.
 name: On merge to main
 
 on:
@@ -10,15 +10,29 @@ on:
     tags-ignore:
       - '**'
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
+  update-signature:
+    name: Update module signature
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jahia/jahia-modules-action/update-signature@v2
+        with:
+          nexus_username: ${{ secrets.NEXUS_USERNAME }}
+          nexus_password: ${{ secrets.NEXUS_PASSWORD }}
+
   build:
-    name: Build module
+    name: Build Module
+    permissions:
+      contents: read
+    needs: update-signature
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/jahia/jahia-docker-mvn-cache:17-jdk-noble-mvn-loaded
+      image: ghcr.io/jahia/jahia-docker-mvn-cache:17-jdk-resolute-mvn-loaded
       credentials:
         username: ${{ secrets.GH_PACKAGES_USERNAME }}
         password: ${{ secrets.GH_PACKAGES_TOKEN }}
@@ -31,6 +45,8 @@ jobs:
 
   sbom:
     name: SBOM processing
+    permissions:
+      contents: read
     needs: build
     runs-on: ubuntu-latest
     container:
@@ -41,3 +57,22 @@ jobs:
           dependencytrack_hostname: ${{ vars.DEPENDENCYTRACK_HOSTNAME }}
           dependencytrack_apikey: ${{ secrets.DEPENDENCYTRACK_APIKEY }}
           sbom_artifacts: 'build-artifacts'
+
+  integration-tests:
+    name: Integration Tests
+    permissions:
+      contents: read
+      checks: write
+    secrets: inherit
+    needs: build
+    uses: Jahia/jahia-modules-action/.github/workflows/reusable-integration-tests.yml@v2
+    with:
+      module_id: bulk-create-users
+      module_branch: main
+      jahia_image: ghcr.io/jahia/jahia-ee-dev:8-SNAPSHOT
+      provisioning_manifest: provisioning-manifest-build.yml
+      should_skip_testrail: true
+      skip_notifications: true
+      should_use_build_artifacts: true
+      artifact_prefix: bcu
+      timeout_job: 45
