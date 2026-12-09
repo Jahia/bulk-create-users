@@ -1,20 +1,24 @@
-# This workflow is triggered every time a change is pushed to any branches
-# Github actions command reference: https://docs.github.com/en/actions/learn-github-actions/workflow-syntax-for-github-actions
+# Builds the module on each merge to main, publishes it, runs its integration tests, and uploads its
+# CycloneDX SBOM to OWASP Dependency-Track, as the Jahia 3rd-party libraries standard (ISPOL08.A18024) states.
 name: On merge to main
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - 'main'
     tags-ignore:
       - '**'
 
+permissions:
+  contents: read
+
 jobs:
   update-signature:
     name: Update module signature
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: jahia/jahia-modules-action/update-signature@v2
         with:
           nexus_username: ${{ secrets.NEXUS_USERNAME }}
@@ -30,7 +34,7 @@ jobs:
         username: ${{ secrets.GH_PACKAGES_USERNAME }}
         password: ${{ secrets.GH_PACKAGES_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: jahia/jahia-modules-action/build@v2
         with:
           nexus_username: ${{ secrets.NEXUS_USERNAME }}
@@ -60,7 +64,7 @@ jobs:
         username: ${{ secrets.GH_PACKAGES_USERNAME }}
         password: ${{ secrets.GH_PACKAGES_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: jahia/jahia-modules-action/publish@v2
         with:
           nexus_username: ${{ secrets.NEXUS_USERNAME }}
@@ -68,6 +72,9 @@ jobs:
 
   integration-tests:
     name: Integration Tests
+    permissions:
+      contents: read
+      checks: write
     secrets: inherit
     needs: build
     uses: Jahia/jahia-modules-action/.github/workflows/reusable-integration-tests.yml@v2
@@ -76,8 +83,8 @@ jobs:
       module_branch: main
       jahia_image: ghcr.io/jahia/jahia-ee-dev:8-SNAPSHOT
       provisioning_manifest: provisioning-manifest-build.yml
-      incident_service: bulk-create-users-JahiaSN
-      testrail_project: Bulk Create Users Module
+      should_skip_testrail: true
+      skip_notifications: true
       should_use_build_artifacts: true
       artifact_prefix: bcu
       timeout_job: 45

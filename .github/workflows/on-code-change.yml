@@ -66,8 +66,8 @@ jobs:
       module_branch: ${{ github.ref }}
       jahia_image: ghcr.io/jahia/jahia-ee-dev:8-SNAPSHOT
       provisioning_manifest: provisioning-manifest-build.yml
-      testrail_project: Bulk Create Users Module
       should_skip_testrail: true
+      skip_notifications: true
       should_use_build_artifacts: true
       artifact_prefix: bcu
       timeout_job: 45
