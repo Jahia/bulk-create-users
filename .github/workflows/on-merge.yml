@@ -10,8 +10,7 @@ on:
     tags-ignore:
       - '**'
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   update-signature:
@@ -28,6 +27,8 @@ jobs:
 
   build:
     name: Build Module
+    permissions:
+      contents: read
     needs: update-signature
     runs-on: ubuntu-latest
     container:
@@ -44,6 +45,8 @@ jobs:
 
   sbom:
     name: SBOM processing
+    permissions:
+      contents: read
     needs: build
     runs-on: ubuntu-latest
     container:
