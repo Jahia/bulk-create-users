@@ -3,7 +3,7 @@ import {useMutation, useQuery} from '@apollo/client';
 import {Button, Typography, Input, ChevronDown, ChevronUp} from '@jahia/moonstone';
 import {useTranslation} from 'react-i18next';
 import {BULK_CREATE_USERS_IMPORT, GET_MAX_UPLOAD_SIZE} from './CreateUsers.gql';
-import styles from './createUsers.scss';
+import styles from './createUsers.module.scss';
 
 const getSiteKey = () => {
     // SUPPORT-646 fix: the registered per-site admin route (registerRoutes.js,

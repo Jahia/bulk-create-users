@@ -52,7 +52,7 @@ All SCSS classes use the `bcu_` prefix (`bcu_root`, `bcu_form`, `bcu_columnItem`
 mvn clean install
 ```
 
-Node v22 and Yarn 1.22 are managed by `frontend-maven-plugin`. Uses Dart Sass (`sass`) — do not reintroduce `node-sass`.
+Node v22 is managed by `frontend-maven-plugin`, and Yarn 4 by Corepack (the `packageManager` field of `package.json`). The UI is built with Vite and `@jahia/vite-federation-plugin` (`vite.config.ts`) and needs app-shell 4.1. Sass compiles with `sass-embedded` — do not reintroduce `node-sass`.
 
 ## Tests
 

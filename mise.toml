@@ -1,5 +1,5 @@
 [tools]
 # node >= 22.18 is a hard floor: @babel/core 8, in tests/, refuses to install below it.
 # 22 matches the nodeVersion that frontend-maven-plugin uses in pom.xml.
+# Yarn 4 comes from Corepack (the packageManager field of package.json): run `corepack enable`.
 node = "22"
-yarn = "1"
