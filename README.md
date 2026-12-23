@@ -15,7 +15,7 @@ A Jahia community module that provides a UI and GraphQL API to bulk-create users
 
 ## Requirements
 
-- Jahia `8.2.1.0` or later
+- Jahia `8.2.3.11` or later
 - Module dependencies: `default`, `graphql-dxm-provider`
 
 ## Installation
