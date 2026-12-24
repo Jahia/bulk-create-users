@@ -21,7 +21,7 @@
   <parent>
     <groupId>org.jahia.modules</groupId>
     <artifactId>jahia-modules</artifactId>
-    <version>8.2.1.0</version>
+    <version>8.2.3.11</version>
   </parent>
   <groupId>org.jahia.community</groupId>
   <artifactId>bulk-create-users</artifactId>
@@ -37,9 +37,9 @@
   </scm>
   <properties>
     <export-package>org.jahia.community.bulkcreateusers</export-package>
-    <yarn.arguments>build:production</yarn.arguments>
+    <yarn.arguments>build</yarn.arguments>
     <jahia-module-type>system</jahia-module-type>
-    <jahia-depends>default,graphql-dxm-provider</jahia-depends>
+    <jahia-depends>default,graphql-dxm-provider,app-shell=4.1</jahia-depends>
     <jahia-deploy-on-site>all</jahia-deploy-on-site>
   </properties>
   <dependencies>
@@ -179,31 +179,33 @@
         <version>1.15.4</version>
         <executions>
           <execution>
-            <id>npm install node and yarn</id>
+            <id>install node and corepack</id>
             <phase>generate-resources</phase>
             <goals>
-              <goal>install-node-and-yarn</goal>
+              <goal>install-node-and-corepack</goal>
             </goals>
             <configuration>
               <nodeVersion>v22.20.0</nodeVersion>
-              <yarnVersion>v1.22.21</yarnVersion>
             </configuration>
           </execution>
           <execution>
             <id>yarn install</id>
             <phase>generate-resources</phase>
             <goals>
-              <goal>yarn</goal>
+              <goal>corepack</goal>
             </goals>
+            <configuration>
+              <arguments>yarn install</arguments>
+            </configuration>
           </execution>
           <execution>
             <id>yarn post-install</id>
             <phase>generate-resources</phase>
             <goals>
-              <goal>yarn</goal>
+              <goal>corepack</goal>
             </goals>
             <configuration>
-              <arguments>${yarn.arguments}</arguments>
+              <arguments>yarn ${yarn.arguments}</arguments>
             </configuration>
           </execution>
         </executions>
@@ -244,6 +246,14 @@
           <outputFormat>json</outputFormat>
           <outputName>java-bom.cdx</outputName>
         </configuration>
+      </plugin>
+      <!-- The jahia-modules 8.2.3.11 parent pins maven-surefire-plugin 2.22.2, whose JUnit
+           Platform provider needs Platform 1.x. junit-jupiter 6.x brings Platform 6, so the
+           forked test JVM dies with NoClassDefFoundError before any test runs. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.6.1</version>
       </plugin>
     </plugins>
   </build>
