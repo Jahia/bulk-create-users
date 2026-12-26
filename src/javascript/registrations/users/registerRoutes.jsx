@@ -7,7 +7,7 @@ export const registerRoutes = function () {
     registry.add('adminRoute', 'bulkCreateUsers', {
         targets: ['administration-server-usersAndRoles:999'],
         requiredPermission: 'adminUsersBulkCreate',
-        icon: null,
+        icon: <Person/>,
         label: 'bulk-create-users:users.label',
         isSelectable: true,
         render: () => <CreateUsers/>
