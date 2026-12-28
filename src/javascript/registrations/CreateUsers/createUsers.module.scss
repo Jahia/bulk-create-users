@@ -80,9 +80,14 @@
 .bcu_formField {
   margin-bottom: 1.5rem;
 
-  label {
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  /* The label sits above its field */
+  > label:not(.bcu_columnItem) {
+    display: block;
     margin-bottom: 0.3rem;
-    display: inline-block;
   }
 
   .bcu_fileBtn {
@@ -137,13 +142,13 @@
   .bcu_fileHint {
     color: var(--moonstone-color-gray80, #595959);
     font-size: 0.85rem;
-    margin-top: 0.25rem;
+    margin: 0.25rem 0 0.5rem;
     display: block;
   }
 }
 
 .bcu_input {
-  width: min(420px, 100%);
+  width: 120px;
 }
 
 /* The doubled class outranks the light border of the Moonstone Input. #767676 on white = 4.54:1 (SC 1.4.11). */
