@@ -10,33 +10,24 @@
   border: 0;
 }
 
+/* The wrapper of LayoutContent wraps its flex column, so the content takes the width of the page. */
 .bcu_root {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-  padding: 0;
-  background-color: var(--color-gray_light40);
-  overflow-y: auto;
-  overflow-x: hidden;
+  flex-wrap: nowrap;
+  width: 100%;
 }
 
-.bcu_headerRoot {
-  padding: var(--spacing-medium) var(--spacing-large) var(--spacing-large) var(--spacing-large);
-  background-color: var(--color-white);
-  box-shadow: 0 4px 8px var(--color-dark40);
-}
-
-.bcu_header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
+/* The white card that holds the content of the page, on the grey background of the administration. */
+.bcu_card {
+  box-sizing: border-box;
+  width: 100%;
 }
 
 .bcu_message {
   position: relative;
+  box-sizing: border-box;
+  width: 100%;
   padding: 1rem;
-  border-radius: 8px;
+  border-radius: 4px;
   margin-bottom: 1rem;
   font-size: 0.95rem;
   /* Ensure the close button (44x44) does not clip outside the banner */
@@ -151,24 +142,19 @@
   }
 }
 
-.bcu_actions {
-  display: flex;
-  gap: 1rem;
-  margin-top: 1rem;
+.bcu_input {
+  width: min(420px, 100%);
+}
 
-  #bcu-submit {
-    background-color: #004a80;
+/* The doubled class outranks the light border of the Moonstone Input. #767676 on white = 4.54:1 (SC 1.4.11). */
+.bcu_input.bcu_input {
+  border-color: #767676;
+
+  /* SC 2.4.7 Focus Visible */
+  &:focus-within {
+    outline: 2px solid #004a80;
+    outline-offset: 2px;
     border-color: #004a80;
-
-    &:hover:not(:disabled) {
-      background-color: #003a63;
-      border-color: #003a63;
-    }
-
-    &:focus-visible {
-      outline: 2px solid #004a80;
-      outline-offset: 2px;
-    }
   }
 }
 
@@ -314,8 +300,7 @@
 }
 
 .bcu_section {
-  margin-top: 1.5rem;
-  max-width: 600px;
+  margin-top: var(--moon-spacing-medium);
 }
 
 /* Fix #5: .bcu_toggleRequirements colour hardened with explicit safe fallback #222

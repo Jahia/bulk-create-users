@@ -137,7 +137,7 @@ describe('Bulk Create Users — permission enforcement', () => {
             cy.login(ALLOWED_USER, PASSWORD);
             cy.visit(ADMIN_PATH);
             cy.get('[class*="bcu_root"]').should('exist');
-            cy.contains('Bulk Create Users').should('be.visible');
+            cy.contains('h1', 'Bulk Create Users').should('be.visible');
         });
     });
 });
