@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {useMutation, useQuery} from '@apollo/client';
-import {Button, Typography, Input, ChevronDown, ChevronUp} from '@jahia/moonstone';
+import {Button, ChevronDown, ChevronUp, Header, Input, LayoutContent, Paper, Typography} from '@jahia/moonstone';
 import {useTranslation} from 'react-i18next';
 import {BULK_CREATE_USERS_IMPORT, GET_MAX_UPLOAD_SIZE} from './CreateUsers.gql';
 import styles from './createUsers.module.scss';
@@ -214,7 +214,37 @@ export const CreateUsers = () => {
     const detectedOptional = csvHeaders.filter(h => !REQUIRED_COLUMNS.includes(h));
 
     return (
-        <div className={styles.bcu_root}>
+        <LayoutContent
+            hasPadding
+            className={styles.bcu_root}
+            header={
+                <Header
+                    title={t('title')}
+                    mainActions={
+                        <>
+                            <Button
+                                id="bcu-cancel"
+                                type="button"
+                                size="big"
+                                variant="ghost"
+                                label={t('button.cancel')}
+                                isDisabled={isUploading}
+                                onClick={handleCancel}
+                            />
+                            {/* Outside the form: the form attribute makes it the submit button of the form */}
+                            <Button
+                                id="bcu-submit"
+                                type="submit"
+                                form="bcu-form"
+                                size="big"
+                                label={isUploading ? t('button.importing') : t('button.submit')}
+                                isDisabled={!csvFile || isUploading || missingRequired.length > 0}
+                            />
+                        </>
+                    }
+                />
+            }
+        >
             {/* Fix #3: sr-only alert live region — always in DOM for AT announcement.
                 tabIndex removed so it is never the focus target for sighted users. */}
             <div
@@ -237,12 +267,9 @@ export const CreateUsers = () => {
             >
                 {messages[0]?.severity === 'success' ? messages[0]?.text : ''}
             </div>
-            <div className={styles.bcu_headerRoot}>
-                <header className={styles.bcu_header}>
-                    <Typography variant="title" weight="semiBold">{t('title')}</Typography>
-                </header>
-                {renderMessages()}
-                <form className={styles.bcu_form} aria-busy={isUploading} onSubmit={handleSubmit}>
+            {renderMessages()}
+            <Paper className={styles.bcu_card}>
+                <form id="bcu-form" className={styles.bcu_form} aria-busy={isUploading} onSubmit={handleSubmit}>
                     <div className={styles.bcu_formField}>
                         {/* Fix #2: htmlFor now points at the real file <input> id="bcu-csv-file-input"
                             so the label correctly associates with the actual control, not the proxy button. */}
@@ -297,6 +324,8 @@ export const CreateUsers = () => {
                         <Input
                             type="text"
                             id="bcu-delimiter"
+                            size="big"
+                            className={styles.bcu_input}
                             name="delimiter"
                             value={delimiter}
                             placeholder={t('placeholder.delimiter')}
@@ -392,23 +421,6 @@ export const CreateUsers = () => {
                             <span>{t('label.overwrite')}</span>
                         </label>
                     </div>
-
-                    <div className={styles.bcu_actions}>
-                        <Button
-                            id="bcu-submit"
-                            type="submit"
-                            color="accent"
-                            label={isUploading ? t('button.importing') : t('button.submit')}
-                            disabled={!csvFile || isUploading || missingRequired.length > 0}
-                        />
-                        <Button
-                            id="bcu-cancel"
-                            type="button"
-                            label={t('button.cancel')}
-                            disabled={isUploading}
-                            onClick={handleCancel}
-                        />
-                    </div>
                 </form>
 
                 <div id="bcu-result" role="status" aria-live="polite" className={importResult ? styles.bcu_resultBox : `${styles.bcu_resultBox} ${styles.bcu_resultBox_hidden}`}>
@@ -445,46 +457,46 @@ export const CreateUsers = () => {
                         </>
                     )}
                 </div>
+            </Paper>
 
-                <div className={styles.bcu_section}>
-                    <button
-                        type="button"
-                        id="bcu-toggle-requirements"
-                        className={styles.bcu_toggleRequirements}
-                        aria-expanded={showRequirements}
-                        aria-controls="bcu-requirements-box"
-                        onClick={() => setShowRequirements(v => !v)}
-                    >
-                        <Typography component="span" variant="subheading" weight="default">
-                            {showRequirements ? t('requirements.hide') : t('requirements.show')}
-                        </Typography>
-                        <span aria-hidden="true">
-                            {showRequirements ? <ChevronUp size="small"/> : <ChevronDown size="small"/>}
-                        </span>
-                    </button>
-                    <div id="bcu-requirements-box" hidden={!showRequirements} className={styles.bcu_requirementsBox}>
-                        <dl className={styles.bcu_descriptionList}>
-                            <div>
-                                <dt className={styles.bcu_descriptionListTerm}>{t('requirements.required.title')}</dt>
-                                <dd className={styles.bcu_descriptionListDescription}>
-                                    {t('requirements.required.body')}
-                                </dd>
-                            </div>
-                            <div>
-                                <dt className={styles.bcu_descriptionListTerm}>{t('requirements.optional.title')}</dt>
-                                <dd className={styles.bcu_descriptionListDescription}>
-                                    {t('requirements.optional.body')}
-                                </dd>
-                            </div>
-                            <div>
-                                <dt className={styles.bcu_descriptionListTerm}>{t('requirements.notes.title')}</dt>
-                                <dd className={styles.bcu_descriptionListDescription}>{t('requirements.notes.headers')}</dd>
-                                <dd className={styles.bcu_descriptionListDescription}>{t('requirements.notes.maxSize', {maxSizeMb})}</dd>
-                            </div>
-                        </dl>
-                    </div>
+            <Paper className={`${styles.bcu_card} ${styles.bcu_section}`}>
+                <button
+                    type="button"
+                    id="bcu-toggle-requirements"
+                    className={styles.bcu_toggleRequirements}
+                    aria-expanded={showRequirements}
+                    aria-controls="bcu-requirements-box"
+                    onClick={() => setShowRequirements(v => !v)}
+                >
+                    <Typography component="span" variant="subheading" weight="default">
+                        {showRequirements ? t('requirements.hide') : t('requirements.show')}
+                    </Typography>
+                    <span aria-hidden="true">
+                        {showRequirements ? <ChevronUp size="small"/> : <ChevronDown size="small"/>}
+                    </span>
+                </button>
+                <div id="bcu-requirements-box" hidden={!showRequirements} className={styles.bcu_requirementsBox}>
+                    <dl className={styles.bcu_descriptionList}>
+                        <div>
+                            <dt className={styles.bcu_descriptionListTerm}>{t('requirements.required.title')}</dt>
+                            <dd className={styles.bcu_descriptionListDescription}>
+                                {t('requirements.required.body')}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt className={styles.bcu_descriptionListTerm}>{t('requirements.optional.title')}</dt>
+                            <dd className={styles.bcu_descriptionListDescription}>
+                                {t('requirements.optional.body')}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt className={styles.bcu_descriptionListTerm}>{t('requirements.notes.title')}</dt>
+                            <dd className={styles.bcu_descriptionListDescription}>{t('requirements.notes.headers')}</dd>
+                            <dd className={styles.bcu_descriptionListDescription}>{t('requirements.notes.maxSize', {maxSizeMb})}</dd>
+                        </div>
+                    </dl>
                 </div>
-            </div>
-        </div>
+            </Paper>
+        </LayoutContent>
     );
 };

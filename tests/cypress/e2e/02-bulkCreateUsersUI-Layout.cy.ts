@@ -26,7 +26,7 @@ describe('Bulk Create Users — UI Layout', () => {
         it('displays the page title', () => {
             cy.login();
             cy.visit(ADMIN_ROUTE);
-            cy.contains('Bulk Create Users').should('be.visible');
+            cy.contains('h1', 'Bulk Create Users').should('be.visible');
         });
 
         it('renders the CSV file input', () => {
